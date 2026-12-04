@@ -127,6 +127,12 @@ def test_annotations_output(monkeypatch):
     assert tester.annotations[0]["text"] == "Good variable name"
 
 
+def test_ai_feedback_runs_with_safe_path(monkeypatch):
+    captured = _capture_subprocess(monkeypatch)
+    _make_tester().call_ai_feedback()
+    assert captured["cmd"][:4] == [sys.executable, "-P", "-m", "ai_feedback"]
+
+
 def test_message_output(monkeypatch):
     tester = _make_tester(output="message")
     _mock_subprocess(monkeypatch, stdout="Score: 8/10")
