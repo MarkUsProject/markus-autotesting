@@ -2,6 +2,7 @@
 All notable changes to this project will be documented here.
 
 ## [unreleased]
+- Fixed scripts started by tests failing to import files from their own folder (#787)
 
 ## [v2.10.5]
 - Add libuv1-dev system dependency required by fs 2.x (#732)

@@ -31,7 +31,6 @@ from .utils import (
 DEFAULT_ENV_DIR = "defaultvenv"
 TEST_SCRIPT_DIR = os.path.join(config["workspace"], "scripts")
 STUDENT_IMPORT_TESTERS = {"py", "pyta", "jupyter"}  # these testers load student code
-SAFE_PATH_ENV = {"PYTHONSAFEPATH": "1"}  # keeps the test folder off the import path
 
 ResultData = Dict[str, Union[str, int, type(None), Dict]]
 
@@ -133,7 +132,7 @@ def _create_test_script_command(tester_type: str) -> str:
     Return string representing a command line command to
     run tests.
 
-    A safe import path stops uploaded files from hiding the tester's modules. Some testers load student
+    A safe import path (the -P flag) stops uploaded files from hiding the tester's modules. Some testers load student
     code. They get the test folder back, last in line.
     """
     import_line = f"from testers.{tester_type}.{tester_type}_tester import {tester_type.capitalize()}Tester as Tester"
@@ -149,7 +148,7 @@ def _create_test_script_command(tester_type: str) -> str:
         f"Tester(resource_settings={get_resource_settings(config)}, specs=TestSpecs.from_json(sys.stdin.read())).run()",
     ]
     python_str = "; ".join(python_lines)
-    return f"\"${{PYTHON}}\" -c '{python_str}'"
+    return f"\"${{PYTHON}}\" -P -c '{python_str}'"
 
 
 def get_available_port(min_, max_, host: str = "localhost") -> str:
@@ -277,7 +276,7 @@ def _run_test_specs(
                         timeout = min(timeout, max_timeout)
                 try:
                     env = settings.get("_env", {})
-                    env_vars = {**os.environ, **SAFE_PATH_ENV, **_get_env_vars(test_username), **env, **secret_env}
+                    env_vars = {**os.environ, **_get_env_vars(test_username), **env, **secret_env}
                     env_vars = _update_env_vars(env_vars, test_env_vars)
                     proc = subprocess.Popen(
                         args,
