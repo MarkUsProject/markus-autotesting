@@ -129,7 +129,7 @@ class AiTester(Tester):
         test_label = test_group.get("test_label")
         timeout = test_group.get("timeout", 30)
         output_mode = test_group.get("output")
-        cmd = [sys.executable, "-m", "ai_feedback"]
+        cmd = [sys.executable, "-P", "-m", "ai_feedback"]
 
         # Restrict to the gateway-fronted models — prevent untracked cloud access.
         model = config.get("model", "")
