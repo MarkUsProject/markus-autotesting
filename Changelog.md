@@ -1,6 +1,9 @@
 # CHANGELOG
 All notable changes to this project will be documented here.
 
+## [v2.10.6]
+- Fixed scripts started by tests failing to import files from their own folder (#787)
+
 ## [v2.10.5]
 - Add libuv1-dev system dependency required by fs 2.x (#732)
 - Fix output_verbosity Literal to accept int values for unittest tester (#733)
