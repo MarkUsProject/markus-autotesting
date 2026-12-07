@@ -311,10 +311,16 @@ def test_ai_tester_env_stays_out_of_other_testers(monkeypatch, tmp_path):
     assert envs["ai"]["GATEWAY_API_KEY"] == "gw-key"
 
 
-def test_every_tester_gets_safe_path(monkeypatch, tmp_path):
-    testers = ["ai", "py", "pyta", "jupyter", "java"]
-    envs, _ = _run_specs_capturing_envs(monkeypatch, tmp_path, testers)
-    assert {t: envs[t]["PYTHONSAFEPATH"] for t in testers} == dict.fromkeys(testers, "1")
+@pytest.mark.parametrize("tester_type", ["ai", "py", "pyta", "jupyter", "java"])
+def test_script_run_by_a_test_imports_its_neighbour(monkeypatch, tmp_path, tester_type):
+    envs, _ = _run_specs_capturing_envs(monkeypatch, tmp_path, [tester_type])
+    monkeypatch.undo()  # restore the real subprocess.Popen
+    (tmp_path / "helper.py").write_text("")
+    (tmp_path / "main.py").write_text("import helper\n")
+    proc = subprocess.run(
+        [sys.executable, "main.py"], cwd=tmp_path, env=envs[tester_type], capture_output=True, text=True
+    )
+    assert proc.returncode == 0, proc.stderr
 
 
 def test_markus_env_vars_cannot_override_ai_tester_env(monkeypatch, tmp_path):
@@ -340,7 +346,8 @@ def _run_tester_command(monkeypatch, tmp_path, tester_type, module):
     # Swap the tester import for a plain import. Then the test needs no tester packages.
     command = command.replace(f"from testers.{tester_type}.{tester_type}_tester import", f"import {module}; import")
     command = command.split("; from testers.specs")[0] + "'"
-    env = {**os.environ, "PYTHON": sys.executable, "PYTHONSAFEPATH": "1"}
+    env = {**os.environ, "PYTHON": sys.executable}
+    env.pop("PYTHONSAFEPATH", None)  # the -P flag alone must guard the tester
     return subprocess.run(command, shell=True, cwd=tmp_path, env=env, capture_output=True, text=True)
 
 
