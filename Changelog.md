@@ -1,7 +1,7 @@
 # CHANGELOG
 All notable changes to this project will be documented here.
 
-## [unreleased]
+## [v2.10.6]
 - Fixed scripts started by tests failing to import files from their own folder (#787)
 
 ## [v2.10.5]
