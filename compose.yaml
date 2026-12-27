@@ -64,9 +64,9 @@ services:
     networks: []
 
   postgres:
-    image: postgres:14
+    image: postgres:18
     volumes:
-      - postgres_autotest:/var/lib/postgresql/data
+      - postgres_autotest_data:/var/lib/postgresql
     environment:
       - PSQL_HISTFILE=/root/log/.psql_history
       - POSTGRES_HOST_AUTH_METHOD=trust
@@ -90,7 +90,7 @@ services:
       - redis
 
 volumes:
-  postgres_autotest:
+  postgres_autotest_data:
   redis_autotest:
   venv_client:
   venv_server:
