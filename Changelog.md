@@ -4,7 +4,7 @@ All notable changes to this project will be documented here.
 ## [unreleased]
 - Fixed scripts started by tests failing to import files from their own folder (#787)
 - Updated Redis to v8 in the Docker setup (#790)
-- Updated PostgreSQL to v18 in the Docker setup, with a new `postgres_autotest_data` volume; the old `postgres_autotest` volume can be removed (#PRNUM)
+- Updated PostgreSQL to v18 in the Docker setup, with a new `postgres_autotest_data` volume; the old `postgres_autotest` volume can be removed (#791)
 
 ## [v2.10.5]
 - Add libuv1-dev system dependency required by fs 2.x (#732)
