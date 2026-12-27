@@ -74,7 +74,7 @@ services:
       - '45432:5432'
 
   redis:
-    image: redis:7
+    image: redis:8
     volumes:
       - redis_autotest:/data
     ports:
