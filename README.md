@@ -14,7 +14,7 @@ Redis database.
 
 ## Installation
 
-Both the autotester and the API are designed to be run on Ubuntu 20.04 (or sufficiently similar OS).
+Both the autotester and the API are designed to be run on Ubuntu 26.04 (or sufficiently similar OS).
 
 #### Installing up the autotester
 

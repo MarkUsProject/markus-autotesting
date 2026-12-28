@@ -4,10 +4,10 @@ services:
       context: ./server
       dockerfile: ./.dockerfiles/Dockerfile
       args:
-        UBUNTU_VERSION: '24.04'
+        UBUNTU_VERSION: '26.04'
         LOGIN_USER: 'docker'
         WORKSPACE: '/home/docker/.autotesting'
-    image: markus-autotest-server-dev:1.5.0
+    image: markus-autotest-server-dev:1.6.0
     volumes:
       - ./server:/app:cached
       - venv_server:/home/docker/markus_venv
@@ -31,8 +31,8 @@ services:
       context: ./client
       dockerfile: ./.dockerfiles/Dockerfile
       args:
-        UBUNTU_VERSION: '24.04'
-    image: markus-autotest-client-dev:1.5.0
+        UBUNTU_VERSION: '26.04'
+    image: markus-autotest-client-dev:1.6.0
     container_name: 'autotest-client'
     volumes:
       - ./client:/app:cached
