@@ -35,6 +35,12 @@ Both the autotester and the API are designed to be run on Ubuntu 26.04 (or suffi
      ```bash
      root:/# echo "autotest ALL=(test1) NOPASSWD:ALL" | EDITOR="tee -a" visudo
      ```
+   - The autotester runs test code with `sudo -E`, which `sudo-rs` (the default `sudo` since Ubuntu 25.10) ignores.
+     On Ubuntu 25.10 and later, switch back to the original `sudo`:
+
+     ```bash
+     root:/# update-alternatives --set sudo /usr/bin/sudo.ws
+     ```
    - The `autotest` user should also belong to each test user's group. To acheive this you can run the following (for
      each test user):
     

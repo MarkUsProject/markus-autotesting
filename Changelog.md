@@ -5,7 +5,7 @@ All notable changes to this project will be documented here.
 - Fixed scripts started by tests failing to import files from their own folder (#787)
 - Updated Redis to v8 in the Docker setup (#790)
 - Updated PostgreSQL to v18 in the Docker setup, with a new `postgres_autotest_data` volume; the old `postgres_autotest` volume can be removed (#791)
-- Updated the Docker images to Ubuntu 26.04, with Python 3.12 installed from deadsnakes since it is no longer the system Python; remove the `workspace` volume after rebuilding, and save the autotest settings in MarkUs again to rebuild the tester environments (#PRNUM)
+- Updated the Docker images to Ubuntu 26.04, with Python 3.12 installed from deadsnakes since it is no longer the system Python, and the original `sudo` instead of `sudo-rs`, which ignores `sudo -E`; remove the `workspace` volume after rebuilding, and save the autotest settings in MarkUs again to rebuild the tester environments (#PRNUM)
 - Updated the default Stackage resolver of the Haskell tester to `lts-24.73` (GHC 9.10.3), to match the GHC version on Ubuntu 26.04 (#PRNUM)
 
 ## [v2.10.5]
