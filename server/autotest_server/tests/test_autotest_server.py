@@ -250,7 +250,7 @@ def _run_specs_capturing_stdin(monkeypatch, tmp_path, **kwargs):
     monkeypatch.setattr(autotest_server, "_get_feedback", lambda *a: ([], []))
     monkeypatch.setattr(autotest_server, "_stop_tester_processes", lambda _user: None)
     settings = {"testers": [{"tester_type": "ai", "test_data": [{"category": ["student"], "timeout": 1}]}]}
-    autotest_server._run_test_specs("{}", settings, ["student"], str(tmp_path), "tester", 1, {}, **kwargs)
+    autotest_server._run_test_specs(settings, ["student"], str(tmp_path), "tester", 1, {}, **kwargs)
     return captured["stdin"]
 
 
@@ -289,9 +289,7 @@ def _run_specs_capturing_envs(monkeypatch, tmp_path, tester_types, config=None, 
     monkeypatch.setattr(autotest_server, "config", config or {})
     test_data = [{"category": ["student"], "timeout": 1}]
     settings = {"testers": [{"tester_type": t, "test_data": test_data} for t in tester_types]}
-    results = autotest_server._run_test_specs(
-        "{}", settings, ["student"], str(tmp_path), "tester", 1, test_env_vars or {}
-    )
+    results = autotest_server._run_test_specs(settings, ["student"], str(tmp_path), "tester", 1, test_env_vars or {})
     return envs, results
 
 
@@ -309,6 +307,38 @@ def test_ai_tester_env_stays_out_of_other_testers(monkeypatch, tmp_path):
     assert "GATEWAY_API_KEY" not in envs["py"]
     assert "REMOTE_API_KEY" not in envs["py"]
     assert envs["ai"]["GATEWAY_API_KEY"] == "gw-key"
+
+
+def test_tester_env_named_in_sudo_command(monkeypatch, tmp_path):
+    """sudo-rs ignores sudo -E, so each variable the tester gets must be named in --preserve-env."""
+    calls = []
+
+    class FakeProc:
+        returncode = 0
+
+        def communicate(self, input=None, timeout=None):
+            return "{}", ""
+
+    def fake_popen(cmd, env=None, **kwargs):
+        calls.append((cmd, env))
+        return FakeProc()
+
+    monkeypatch.setattr(autotest_server.subprocess, "Popen", fake_popen)
+    monkeypatch.setattr(autotest_server, "_get_env_vars", lambda _user: {"PORT": "5000"})
+    monkeypatch.setattr(autotest_server, "_get_feedback", lambda *a: ([], []))
+    monkeypatch.setattr(autotest_server, "_stop_tester_processes", lambda _user: None)
+    monkeypatch.setattr(autotest_server, "config", AI_KEYS)
+    test_data = [{"category": ["student"], "timeout": 1}]
+    settings = {"testers": [{"tester_type": "ai", "_env": {"PYTHON": "/venv/bin/python3"}, "test_data": test_data}]}
+    autotest_server._run_test_specs(settings, ["student"], str(tmp_path), "autotst0", 1, {})
+
+    ((cmd, env),) = calls
+    prefix, _, rest = cmd.partition(" -u autotst0 -- ")
+    assert prefix.startswith("sudo --preserve-env=") and rest
+    preserved = set(prefix.removeprefix("sudo --preserve-env=").split(","))
+    assert {"PORT", "PYTHON", "GATEWAY_API_KEY", "REMOTE_API_KEY"} <= preserved
+    assert "PATH" not in preserved
+    assert preserved <= set(env)
 
 
 @pytest.mark.parametrize("tester_type", ["ai", "py", "pyta", "jupyter", "java"])
@@ -396,10 +426,22 @@ def credentials(fake_redis_conn):
 
 class TestRunTestCommand:
     def test_other_user(self):
-        assert autotest_server.run_test_command("autotst0").format("./test") == "sudo -Eu autotst0 -- ./test"
+        assert autotest_server.run_test_command("autotst0").format("./test") == "sudo -u autotst0 -- ./test"
 
     def test_current_user(self):
         assert autotest_server.run_test_command().format("./test") == "./test"
+
+    def test_env_names_preserved(self):
+        cmd = autotest_server.run_test_command("autotst0", ["B", "A", "B"]).format("./test")
+        assert cmd == "sudo --preserve-env=A,B -u autotst0 -- ./test"
+
+    def test_path_not_preserved(self):
+        cmd = autotest_server.run_test_command("autotst0", ["PATH", "A"]).format("./test")
+        assert cmd == "sudo --preserve-env=A -u autotst0 -- ./test"
+
+    def test_invalid_env_names_not_preserved(self):
+        cmd = autotest_server.run_test_command("autotst0", ["BASH_FUNC_f%%", "A;rm", "A"]).format("./test")
+        assert cmd == "sudo --preserve-env=A -u autotst0 -- ./test"
 
 
 class TestCreateTestGroupResult:
@@ -564,7 +606,7 @@ class TestRunTestSpecs:
         monkeypatch.setattr(autotest_server.subprocess, "Popen", popen or (lambda *a, **kw: proc))
         settings = {"testers": [{"tester_type": "custom", "test_data": test_data}]}
         return autotest_server._run_test_specs(
-            "{}", settings, list(categories), str(tmp_path), "tester", 1, {}, files_url="u", batch_id=None
+            settings, list(categories), str(tmp_path), "tester", 1, {}, files_url="u", batch_id=None
         )
 
     def test_only_matching_categories_run(self, monkeypatch, tmp_path):
@@ -703,7 +745,6 @@ class TestRunTestSuccess:
         }
         assert 0 < fake_redis_conn.ttl("autotest:test_result:5") <= 3600
         run_specs.assert_called_once_with(
-            "sudo -Eu autotst0 -- {}",
             ANY,
             ["student"],
             str(tmp_path),

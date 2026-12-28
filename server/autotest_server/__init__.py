@@ -1,5 +1,6 @@
 from __future__ import annotations
 import os
+import re
 import sys
 import shutil
 import time
@@ -16,7 +17,7 @@ import psycopg2
 import mimetypes
 import rq
 import traceback
-from typing import Optional, Dict, Union, List, Tuple, Callable, Type
+from typing import Optional, Dict, Union, List, Tuple, Callable, Type, Iterable
 from types import TracebackType
 
 from .config import config
@@ -39,24 +40,30 @@ def redis_connection() -> redis.Redis:
     return rq.get_current_job().connection
 
 
-def run_test_command(test_username: Optional[str] = None) -> str:
+def run_test_command(test_username: Optional[str] = None, env_names: Iterable[str] = ()) -> str:
     """
     Return a command used to run test scripts as a the test_username
     user, with the correct arguments. Set test_username to None to
     run as the current user.
 
-    >>> test_script = 'mysscript.py'
-    >>> run_test_command('f').format(test_script)
-    "sudo -u f -- ./myscript.py"
+    The environment variables named in env_names are passed on to the test_username user. They are listed one by one,
+    as sudo-rs (the default sudo since Ubuntu 25.10) does not support passing the whole environment with sudo -E. PATH
+    is left out, so that sudo sets it from secure_path, as it does with sudo -E.
 
-    >>> run_test_command().format(test_script)
+    >>> run_test_command('f').format('./myscript.py')
+    'sudo -u f -- ./myscript.py'
+
+    >>> run_test_command('f', ['PATH', 'B', 'A']).format('./myscript.py')
+    'sudo --preserve-env=A,B -u f -- ./myscript.py'
+
+    >>> run_test_command().format('./myscript.py')
     './myscript.py'
     """
-    cmd = "{}"
-    if test_username is not None:
-        cmd = f"sudo -Eu {test_username} -- " + "{}"
-
-    return cmd
+    if test_username is None:
+        return "{}"
+    names = sorted({name for name in env_names if name != "PATH" and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name)})
+    preserve_env = f"--preserve-env={','.join(names)} " if names else ""
+    return f"sudo {preserve_env}-u {test_username} -- " + "{}"
 
 
 def _create_test_group_result(
@@ -235,7 +242,6 @@ def _update_env_vars(base_env: Dict, test_env: Dict) -> Dict:
 
 
 def _run_test_specs(
-    cmd: str,
     test_settings: dict,
     categories: List[str],
     tests_path: str,
@@ -246,8 +252,8 @@ def _run_test_specs(
     batch_id: Optional[int] = None,
 ) -> List[ResultData]:
     """
-    Run each test script in test_scripts in the tests_path directory using the
-    command cmd. Return the results.
+    Run each test script in test_scripts in the tests_path directory as the
+    test_username user. Return the results.
     """
     results = []
 
@@ -255,7 +261,6 @@ def _run_test_specs(
         tester_type = settings["tester_type"]
 
         cmd_str = _create_test_script_command(tester_type)
-        args = cmd.format(cmd_str)
         secret_env = _get_tester_secret_env(tester_type)
         if secret_env:
             # An old tester process could still read this env. Stop it first.
@@ -278,15 +283,16 @@ def _run_test_specs(
                     env = settings.get("_env", {})
                     env_vars = {**os.environ, **_get_env_vars(test_username), **env, **secret_env}
                     env_vars = _update_env_vars(env_vars, test_env_vars)
+                    proc_env = {**os.environ, **env_vars, **env}
                     proc = subprocess.Popen(
-                        args,
+                        run_test_command(test_username, proc_env).format(cmd_str),
                         cwd=tests_path,
                         shell=True,
                         stdout=subprocess.PIPE,
                         stderr=subprocess.PIPE,
                         stdin=subprocess.PIPE,
                         universal_newlines=True,
-                        env={**os.environ, **env_vars, **env},
+                        env=proc_env,
                         executable="/bin/bash",
                     )
                     try:
@@ -435,9 +441,7 @@ def run_test(settings_id, test_id, files_url, categories, user, test_env_vars, b
         try:
             _clear_working_directory(tests_path, test_username)
             _setup_files(settings_id, user, files_url, tests_path, test_username)
-            cmd = run_test_command(test_username=test_username)
             results = _run_test_specs(
-                cmd,
                 settings,
                 categories,
                 tests_path,
