@@ -58,7 +58,7 @@ class TestCheckUsersExist:
     def test_success(self, install, system):
         install.check_users_exist()
         commands = [c.args[0] for c in system.run.call_args_list]
-        assert commands == ["sudo -Eu autotst0 -- echo test", "sudo -Eu autotst1 -- echo test"]
+        assert commands == ["sudo -u autotst0 -- echo test", "sudo -u autotst1 -- echo test"]
 
     def test_missing_user(self, install, system):
         system.users = {"autotst0"}

@@ -29,9 +29,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
                        git \
                        socat
 
-# The autotester runs test code with `sudo -E`, which sudo-rs (the default sudo since Ubuntu 25.10) ignores
-RUN if [ -x /usr/bin/sudo.ws ]; then update-alternatives --set sudo /usr/bin/sudo.ws; fi
-
 RUN useradd -ms /bin/bash $LOGIN_USER && \
     usermod -aG sudo $LOGIN_USER && \
     for worker in autotst0 autotst1 autotst2 autotst3; do \

@@ -37,7 +37,6 @@ class TestMaxTestTimeout(unittest.TestCase):
             autotest_server, "config", test_config
         ):
             autotest_server._run_test_specs(
-                cmd="echo {}",
                 test_settings=test_settings,
                 categories=["unit"],
                 tests_path="/tmp/test",
@@ -107,7 +106,6 @@ class TestTimeoutKillHandler(unittest.TestCase):
             autotest_server, "config", {"max_test_timeout": 30}
         ):
             results = autotest_server._run_test_specs(
-                cmd="echo {}",
                 test_settings=self._make_settings(),
                 categories=["unit"],
                 tests_path="/tmp/test",
@@ -180,7 +178,6 @@ class TestTimeoutKillHandler(unittest.TestCase):
             autotest_server, "config", {"max_test_timeout": 30}
         ):
             results = autotest_server._run_test_specs(
-                cmd="echo {}",
                 test_settings=self._make_settings(),
                 categories=["unit"],
                 tests_path="/tmp/test",
@@ -221,7 +218,6 @@ class TestTimeoutKillHandler(unittest.TestCase):
             autotest_server, "config", {"max_test_timeout": 30}
         ):
             results = autotest_server._run_test_specs(
-                cmd="echo {}",
                 test_settings=self._make_settings(),
                 categories=["unit"],
                 tests_path="/tmp/test",
@@ -260,7 +256,6 @@ class TestTimeoutKillHandler(unittest.TestCase):
             autotest_server, "config", {"max_test_timeout": 30}
         ):
             results = autotest_server._run_test_specs(
-                cmd="echo {}",
                 test_settings=self._make_settings(),
                 categories=["unit"],
                 tests_path="/tmp/test",
