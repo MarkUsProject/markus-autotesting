@@ -3,7 +3,7 @@ redis==8.2.1
 pyyaml==6.0.4
 jsonschema==4.26.0
 markus-autotesting-core==0.2.0
-msgspec==0.22.0
+msgspec==0.23.0
 requests==2.34.2
 psycopg2-binary==2.9.13
 supervisor==4.3.0
